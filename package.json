@@ -1,0 +1,9 @@
+{
+  "name": "text-counter-pro",
+  "version": "1.0.0",
+  "description": "X/TikTok/IG/Threads/note/YouTube/Facebookの上限を同時に可視化。Xは全角2倍も自動換算。",
+  "scripts": {
+    "dev": "npx serve public",
+    "start": "npx serve public"
+  }
+}

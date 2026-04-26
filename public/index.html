@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F4">
+<title>マルチSNS文字数カウンター - 7プラットフォーム同時表示</title>
+<meta name="description" content="X/TikTok/IG/Threads/note/YouTube/Facebookの上限を同時に可視化。Xは全角2倍も自動換算。">
+<meta property="og:title" content="マルチSNS文字数カウンター">
+<meta property="og:description" content="X/TikTok/IG/Threads/note/YouTube/Facebookの上限を同時に可視化。Xは全角2倍も自動換算。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F5F5F4; --surface:#FFFFFF; --surface-2:#EFEEEC; --surface-3:#E7E5E4;
+  --border:#D6D3D1; --border-strong:#A8A29E;
+  --text:#0A0A0A; --text-2:#262626; --dim:#57534E; --dim-2:#78716C;
+  --success:#047857; --danger:#B91C1C; --warning:#B45309;
+  --radius-sm:4px; --radius:6px; --radius-lg:10px;
+  --duration:160ms; --ease:cubic-bezier(0.2,0,0,1);
+  --font-sans:"Inter","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono","Inter",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --tap:48px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:-0.005em;overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+button{font-family:inherit;font-size:inherit;cursor:pointer;background:none;border:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.app{flex:1;display:flex;flex-direction:column;max-width:680px;width:100%;margin:0 auto;padding:clamp(12px,4vw,20px) clamp(16px,5vw,28px) 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 clamp(20px,5vw,32px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13px;letter-spacing:-0.01em}
+.brand-mark{width:28px;height:28px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700;font-family:var(--font-num);letter-spacing:-0.02em}
+.brand-meta{font-family:var(--font-mono);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;margin-left:2px}
+.icon-btn{width:var(--tap);height:var(--tap);display:grid;place-items:center;border-radius:var(--radius);color:var(--dim);transition:background var(--duration) var(--ease),color var(--duration) var(--ease);-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.icon-btn:active{background:var(--surface-3)}
+.icon-btn svg{width:18px;height:18px}
+.hero{margin-bottom:clamp(24px,6vw,32px)}
+.hero-eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.12em;color:var(--dim);margin-bottom:12px;display:inline-flex;align-items:center;gap:8px}
+.hero-eyebrow::before{content:"";width:18px;height:1px;background:var(--border-strong)}
+.hero h1{font-size:clamp(26px,6.5vw,32px);font-weight:800;letter-spacing:-0.035em;line-height:1.1;margin-bottom:10px}
+.hero p{font-size:clamp(13px,3.6vw,14px);color:var(--dim);max-width:48ch;line-height:1.6}
+.field{margin-bottom:18px}
+.field-label{display:flex;align-items:baseline;justify-content:space-between;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--dim);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em}
+.field-hint{font-family:var(--font-mono);font-size:11px;color:var(--dim-2);margin-top:8px}
+.input-wrap{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);transition:border-color var(--duration) var(--ease)}
+.input-wrap:focus-within{border-color:var(--text)}
+.input-wrap input,.input-wrap select{width:100%;height:var(--tap);padding:0 14px;border:none;background:transparent;outline:none;font-size:15px;font-weight:500;font-family:var(--font-sans);letter-spacing:-0.01em}
+.input-wrap.num input{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;font-size:16px}
+.textarea{width:100%;min-height:160px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-mono);font-size:13px;line-height:1.55;outline:none;resize:vertical;transition:border-color var(--duration) var(--ease)}
+.textarea:focus{border-color:var(--text)}
+.btn{width:100%;min-height:52px;padding:0 20px;border-radius:var(--radius);font-size:15px;font-weight:600;letter-spacing:-0.01em;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background var(--duration) var(--ease),border-color var(--duration) var(--ease),color var(--duration) var(--ease),transform 80ms var(--ease);user-select:none;-webkit-tap-highlight-color:transparent;font-family:var(--font-sans)}
+.btn:active{transform:scale(0.985)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--text);color:var(--bg)}
+.btn-primary:hover{background:var(--text-2)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--dim);min-height:40px;font-size:13px}
+.btn-ghost:hover{color:var(--text);background:var(--surface-2)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(20px,5vw,28px);margin-bottom:16px}
+.card.accent{position:relative;overflow:hidden}
+.card.accent::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--text);opacity:0.3}
+.card-label{font-family:var(--font-mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.14em;color:var(--dim);margin-bottom:14px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.stats-grid.col3{grid-template-columns:repeat(3,1fr)}
+.stats-grid.col4{grid-template-columns:repeat(4,1fr)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.stat-label{font-family:var(--font-mono);font-size:10px;color:var(--dim);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em}
+.stat-val{font-family:var(--font-num);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-0.03em;color:var(--text)}
+.stat-val.success{color:var(--success)}
+.stat-val.danger{color:var(--danger)}
+.stat-val.warning{color:var(--warning)}
+.section-title{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;padding-top:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity var(--duration) var(--ease),transform var(--duration) var(--ease);z-index:100;font-family:var(--font-sans)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer{margin-top:auto;padding-top:24px;font-family:var(--font-mono);font-size:11px;color:var(--dim-2);text-align:center;letter-spacing:0.06em}
+.footer a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--border)}
+.footer a:hover{color:var(--text);border-color:var(--text)}
+.share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+
+.platform{display:grid;grid-template-columns:80px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px}
+.p-name{font-family:var(--font-mono);font-size:11px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.p-bar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;position:relative}
+.p-bar-fill{height:100%;background:var(--text);transition:width var(--duration) var(--ease)}
+.platform.over .p-bar-fill{background:var(--danger)}
+.platform.warn .p-bar-fill{background:var(--warning)}
+.p-count{font-family:var(--font-num);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.platform.over .p-count{color:var(--danger)}
+.platform.warn .p-count{color:var(--warning)}
+
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+<div class="brand">
+<div class="brand-mark">文</div>
+<div>文字数カウンター<div class="brand-meta">TEXT / COUNT</div></div>
+</div>
+<a href="https://otsu-dev-portal.vercel.app" class="icon-btn" title="ポータルへ" aria-label="ポータル">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+</a>
+</div>
+<div class="hero">
+<div class="hero-eyebrow">CONTENT / TEXT COUNTER</div>
+<h1>1つの文を、<br>7つのSNSで測る</h1>
+<p>入力中、全プラットフォームの残り文字数バーがリアルタイム更新。Xだけは全角2倍カウントを自動適用。</p>
+</div>
+
+<div class="field">
+<div class="field-label"><span>テキスト</span><span class="req">複数SNS同時カウント</span></div>
+<textarea id="src" class="textarea" placeholder="ここに投稿予定の文章を入力" style="min-height:180px"></textarea>
+</div>
+<div id="platforms" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+<div class="stats-grid col3" style="margin-bottom:14px">
+<div class="stat"><div class="stat-label">文字数</div><div class="stat-val" id="chars">0</div></div>
+<div class="stat"><div class="stat-label">行数</div><div class="stat-val" id="lines">0</div></div>
+<div class="stat"><div class="stat-label">バイト</div><div class="stat-val" id="bytes">0</div></div>
+</div>
+<div class="card accent">
+<div class="card-label">分析</div>
+<div id="analysis" style="font-family:var(--font-mono);font-size:12px;color:var(--dim);line-height:1.8"></div>
+</div>
+<div class="share-row" style="margin-top:12px">
+<button class="btn btn-secondary" id="copy">テキストをコピー</button>
+<button class="btn btn-secondary" id="clear">クリア</button>
+</div>
+
+<div class="footer">乙＠開発 / otsu_dev — 100本Webアプリチャレンジ #100</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),1800)}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast('コピーしました');}catch(e){toast('コピーに失敗しました');}}
+function shareX(text,url){const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+(url?'&url='+encodeURIComponent(url):'');window.open(u,'_blank','noopener');}
+
+const PLATFORMS=[
+  {key:'x',name:'X / Twitter',limit:280,countUrl:true},
+  {key:'tk',name:'TikTok',limit:2200},
+  {key:'ig',name:'Instagram',limit:2200},
+  {key:'th',name:'Threads',limit:500},
+  {key:'note',name:'note (タイトル)',limit:100},
+  {key:'yt',name:'YouTube (説明)',limit:5000},
+  {key:'fb',name:'Facebook',limit:63206}
+];
+const wrap=$('#platforms');
+PLATFORMS.forEach(p=>{
+  const el=document.createElement('div');el.className='platform';el.id='p-'+p.key;
+  el.innerHTML=`<div class="p-name">${p.name}</div><div class="p-bar"><div class="p-bar-fill" style="width:0%"></div></div><div class="p-count">0 / ${p.limit}</div>`;
+  wrap.appendChild(el);
+});
+function xLength(text){
+  let n=0;
+  for(const ch of text){
+    const code=ch.codePointAt(0);
+    if((code>=0x1100&&code<=0x11FF)||(code>=0x2E80&&code<=0x9FFF)||(code>=0xA960&&code<=0xA97F)||(code>=0xAC00&&code<=0xD7FF)||(code>=0xF900&&code<=0xFAFF)||(code>=0xFE30&&code<=0xFE4F)||(code>=0xFF00&&code<=0xFF60)||(code>=0xFFE0&&code<=0xFFE6)||(code>=0x20000&&code<=0x2FFFF)||(code>=0x3000&&code<=0x303F)||(code>=0x3040&&code<=0x309F)||(code>=0x30A0&&code<=0x30FF)){n+=2;}else{n+=1;}
+  }
+  return n;
+}
+function update(){
+  const text=$('#src').value;
+  const chars=[...text].length;
+  const lines=text===''?0:text.split('\n').length;
+  const bytes=new Blob([text]).size;
+  $('#chars').textContent=chars;
+  $('#lines').textContent=lines;
+  $('#bytes').textContent=bytes;
+  PLATFORMS.forEach(p=>{
+    const len = p.key==='x' ? Math.ceil(xLength(text)/2) : chars;
+    const ratio=Math.min(len/p.limit,1.5);
+    const el=$('#p-'+p.key);
+    el.querySelector('.p-bar-fill').style.width=Math.min(ratio*100,100)+'%';
+    el.querySelector('.p-count').textContent=`${len.toLocaleString()} / ${p.limit.toLocaleString()}`;
+    el.classList.toggle('over',len>p.limit);
+    el.classList.toggle('warn',len>p.limit*0.85 && len<=p.limit);
+  });
+  const fullHalf=text.replace(/[ -~｡-ﾟ]/g,'').length;
+  const halfFull=text.length-fullHalf;
+  const urls=(text.match(/https?:\/\/\S+/g)||[]).length;
+  const hashtags=(text.match(/#[^\s#]+/g)||[]).length;
+  $('#analysis').innerHTML=`全角 <span style="color:var(--text)">${fullHalf}</span> ／ 半角 <span style="color:var(--text)">${halfFull}</span><br>URL <span style="color:var(--text)">${urls}</span>個 ／ ハッシュタグ <span style="color:var(--text)">${hashtags}</span>個<br>改行 <span style="color:var(--text)">${Math.max(0,lines-1)}</span> ／ 単語(空白区切り) <span style="color:var(--text)">${text.trim()===''?0:text.trim().split(/\s+/).length}</span>`;
+}
+$('#src').addEventListener('input',update);
+$('#copy').onclick=()=>{const t=$('#src').value;if(!t)return toast('入力してください');copyText(t);};
+$('#clear').onclick=()=>{$('#src').value='';update();};
+update();
+
+</script>
+</body>
+</html>
